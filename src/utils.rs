@@ -1,7 +1,27 @@
 use tabled::{
     Table,
-    settings::{Panel, Rotate, Style},
+    settings::{Rotate, Style},
 };
+
+pub trait BasicArgs {
+    fn get_org(&self) -> &Option<String>;
+    fn get_project(&self) -> &Option<String>;
+    fn parse_org(&self) -> String {
+        match &self.get_org() {
+            Some(res) => res.clone(),
+            None => match std::env::var("CHADO_ORG") {
+                Ok(res) => res,
+                Err(_) => panic!("CHADO_ORG must be defined"),
+            },
+        }
+    }
+    fn parse_project(&self) -> String {
+        match &self.get_project() {
+            Some(res) => res.clone(),
+            None => std::env::var("CHADO_PROJECT").expect("CHADO_PROJECT must be defined"),
+        }
+    }
+}
 
 pub fn print_vert_table(mut table: Table) {
     table.with(Style::modern_rounded());
@@ -9,22 +29,9 @@ pub fn print_vert_table(mut table: Table) {
     println!("{}", table);
 }
 
-pub fn print_table(mut table: Table, identifier: Option<String>) {
+pub fn print_table(mut table: Table) {
     let count_elements = table.count_rows();
     table.with(Style::modern_rounded());
-    table.with(Panel::footer(format!("{} {} found", count_elements, identifier.unwrap_or(String::from("item(s)")))));
     println!("{}", table);
-}
-
-pub fn parse_org(org: &Option<String>) -> String {
-    match org {
-        Some(org) => org.clone(),
-        None => std::env::var("CHADO_ORG").expect("CHADO_ORG must be defined"),
-    }
-}
-pub fn parse_project(project: &Option<String>) -> String {
-    match project {
-        Some(org) => org.clone(),
-        None => std::env::var("CHADO_PROJECT").expect("CHADO_PROJECT must be defined"),
-    }
+    println!("{} item(s) found!", count_elements);
 }

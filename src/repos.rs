@@ -1,10 +1,9 @@
+use crate::utils::BasicArgs;
+use crate::utils;
 use anyhow::Error;
 use azure_devops_rust_api::{Credential, git};
 use clap::{Args, Subcommand};
-use tabled::{
-    builder::Builder,
-};
-use crate::utils;
+use tabled::builder::Builder;
 
 #[derive(Subcommand)]
 pub enum ReposSubcommands {
@@ -18,6 +17,15 @@ pub struct ListArgs {
     project: Option<String>,
 }
 
+impl BasicArgs for ListArgs {
+    fn get_org(&self) -> &Option<String> {
+        &self.org
+    }
+    fn get_project(&self) -> &Option<String> {
+        &self.project
+    }
+}
+
 #[derive(Args)]
 pub struct ViewArgs {
     repo: String,
@@ -25,14 +33,21 @@ pub struct ViewArgs {
     project: Option<String>,
 }
 
+impl BasicArgs for ViewArgs {
+    fn get_org(&self) -> &Option<String> {
+        &self.org
+    }
 
-async fn list_repo(credentials: Credential, args: &ListArgs) -> Result<(), Error> {
+    fn get_project(&self) -> &Option<String> {
+        &self.project
+    }
+}
+
+async fn list_repo(credentials: Credential, args: ListArgs) -> Result<(), Error> {
     let git_client = git::ClientBuilder::new(credentials).build();
-    let org = utils::parse_org(&args.org);
-    let project = utils::parse_project(&args.project);
     let repos = git_client
         .repositories_client()
-        .list(org, project)
+        .list(args.parse_project(), args.parse_org())
         .await?
         .value;
     let mut builder = Builder::default();
@@ -46,17 +61,15 @@ async fn list_repo(credentials: Credential, args: &ListArgs) -> Result<(), Error
     }
 
     let table = builder.build();
-    utils::print_table(table, Some("repo(s)".to_string()));
+    utils::print_table(table);
 
     Ok(())
 }
-async fn view_repo(credentials: Credential, args: &ViewArgs) -> Result<(), Error> {
+async fn view_repo(credentials: Credential, args: ViewArgs) -> Result<(), Error> {
     let git_client = git::ClientBuilder::new(credentials).build();
-    let org = utils::parse_org(&args.org);
-    let project = utils::parse_project(&args.project);
     let fetched_repo = git_client
         .repositories_client()
-        .get_repository(org, &args.repo, project)
+        .get_repository(args.parse_org(), &args.repo, args.parse_project())
         .await?;
     let headers = vec!["Name", "URL", "Branch"];
     let default_header = String::from("N/A");
@@ -72,15 +85,13 @@ async fn view_repo(credentials: Credential, args: &ViewArgs) -> Result<(), Error
 
     utils::print_vert_table(table);
 
-
     Ok(())
 }
 
-pub async fn match_repos(command: &ReposSubcommands, credentials: Credential) -> Result<(), Error> {
-    match &command {
+pub async fn match_repos(command: ReposSubcommands, credentials: Credential) -> Result<(), Error> {
+    match command {
         ReposSubcommands::List(args) => list_repo(credentials, args).await?,
         ReposSubcommands::View(args) => view_repo(credentials, args).await?,
     };
     Ok(())
 }
-
