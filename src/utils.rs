@@ -1,9 +1,4 @@
-use tabled::{
-    Table,
-    settings::{Rotate, Style},
-};
-
-pub trait BasicArgs {
+pub trait AzArgs {
     fn get_org(&self) -> &Option<String>;
     fn get_project(&self) -> &Option<String>;
     fn parse_org(&self) -> String {
@@ -23,15 +18,8 @@ pub trait BasicArgs {
     }
 }
 
-pub fn print_vert_table(mut table: Table) {
-    table.with(Style::modern_rounded());
-    table.with(Rotate::Left);
-    println!("{}", table);
+
+pub fn print_pagination(offset: &usize, limit: &usize, count: &i32) {
+    println!("Showing {} to {} of {}", offset + 1, limit * (offset/limit + 1), count);
 }
 
-pub fn print_table(mut table: Table) {
-    let count_elements = table.count_rows();
-    table.with(Style::modern_rounded());
-    println!("{}", table);
-    println!("{} item(s) found!", count_elements);
-}

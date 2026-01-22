@@ -4,7 +4,7 @@ use clap::{Parser, Subcommand};
 mod auth;
 mod repos;
 mod utils;
-// mod boards;
+mod boards;
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -17,7 +17,9 @@ struct Cli {
 #[derive(Subcommand)]
 enum Commands {
     #[command(subcommand)]
-    Repo(repos::ReposSubcommands),
+    Repos(repos::ReposSubcommands),
+    #[command(subcommand)]
+    Boards(boards::BoardsSubcommands),
 }
 
 #[tokio::main]
@@ -26,8 +28,9 @@ async fn main() -> Result<(), Error> {
 
     let credentials = crate::auth::get_credential()?;
 
-    match cli.command {
-        Commands::Repo(command) => repos::match_repos(command, credentials).await?,
+    match &cli.command {
+        Commands::Repos(cmds) => repos::az_match(cmds, credentials).await?,
+        Commands::Boards(cmds) => boards::az_match(cmds, credentials).await?,
     }
     Ok(())
 }
